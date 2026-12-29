@@ -21,18 +21,16 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
-    // github: what release.sh publishes, updates itself from GitHub, signed with this PC's key.
-    // fdroid: for F-Droid, which builds, signs and updates it; no self-updater, fewer permissions.
+    // github: what release.sh publishes (installed and updated by System Replacements), signed with this PC's key.
+    // fdroid: for F-Droid, which builds, signs and updates it.
     flavorDimensions += "store"
     productFlavors {
         create("github") {
             dimension = "store"
-            resValue("bool", "sr_updater", "true")
             signingConfig = signingConfigs.getByName("debug")
         }
         create("fdroid") {
             dimension = "store"
-            resValue("bool", "sr_updater", "false")
         }
     }
     compileOptions {

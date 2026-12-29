@@ -228,7 +228,8 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                     while (true) {
                         val ev = withTimeoutOrNull(40) { awaitPointerEvent() }
                         val now = SystemClock.uptimeMillis()
-                        if (ev == null) {
+                        // Checked on every event too: a finger that moves a little still long-presses.
+                        run {
                             if (!long && !moved && now - t0 >= longMs) {
                                 long = when (key.type) {
                                     KeyType.Char -> popups.isNotEmpty().also { if (it) { popup = true; sel = 0 } }
@@ -242,8 +243,8 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                                 }
                             }
                             if (long && key.type == KeyType.Delete && now - lastRepeat >= 55) { s.delete(); lastRepeat = now }
-                            continue
                         }
+                        if (ev == null) continue
                         val ch = ev.changes.firstOrNull { it.id == down.id } ?: continue
                         if (!ch.pressed) { ch.consume(); break }
                         val dx = ch.position.x - down.position.x

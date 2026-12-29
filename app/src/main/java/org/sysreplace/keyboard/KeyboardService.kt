@@ -3,6 +3,10 @@ package org.sysreplace.keyboard
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
+import org.sysreplace.common.appScheme
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.SystemClock
@@ -120,6 +124,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
         selStart = info.initialSelStart; selEnd = info.initialSelEnd
         autoSpace = false
         if (shift.value == Shift.Locked) shift.value = Shift.Off
+        colorNavigationBar()
         refresh()
     }
 
@@ -336,6 +341,19 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     }
 
     fun clearClips() { clips.clear() }
+
+    /** The navigation bar under the keyboard gets the keyboard's color. */
+    @Suppress("DEPRECATION")
+    private fun colorNavigationBar() {
+        val w = window.window ?: return
+        val dark = when (SRSettings.theme) {
+            "light" -> false
+            "dark" -> true
+            else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        w.navigationBarColor = appScheme(this, dark).surfaceContainer.toArgb()
+        WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !dark
+    }
 
     // ------------------------------------------------------------------------------------- feedback
 
