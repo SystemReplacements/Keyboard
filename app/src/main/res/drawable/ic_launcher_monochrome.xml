@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White symbol for the adaptive icon; the background is the app color (values/sr_color.xml). Keyboard: keys and a space bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#FFFFFF" android:pathData="M24,32h60a6,6 0,0 1,6 6v32a6,6 0,0 1,-6 6h-60a6,6 0,0 1,-6 -6v-32a6,6 0,0 1,6 -6z" />
+        <path android:fillColor="@color/sr_seed" android:pathData="M27,40h8v7h-8zM39,40h8v7h-8zM51,40h8v7h-8zM63,40h8v7h-8zM75,40h6v7h-6zM27,51h8v7h-8zM39,51h8v7h-8zM51,51h8v7h-8zM63,51h8v7h-8zM75,51h6v7h-6zM36,63h36v6h-36z" />
+    </group>
+</vector>

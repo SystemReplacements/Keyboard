@@ -1,0 +1,102 @@
+package org.sysreplace.keyboard
+
+import android.content.Context
+import java.io.File
+
+/**
+ * Word suggestions from the words you type: how often each word is used, and which word tends to
+ * follow which. Kept in one file in the app's private storage; nothing leaves the phone.
+ * A few common English and Polish words are there from the start so suggestions work on day one.
+ */
+class Words(ctx: Context) {
+    private val file = File(ctx.filesDir, "words.txt")
+    private val counts = HashMap<String, Int>()
+    private val next = HashMap<String, HashMap<String, Int>>()
+    private var dirty = false
+
+    init {
+        STARTER.split(' ').forEach { if (it.isNotBlank()) counts[it] = 1 }
+        runCatching {
+            file.forEachLine { line ->
+                val p = line.split('\t')
+                when {
+                    p.size == 3 && p[0] == "w" -> counts[p[1]] = p[2].toIntOrNull() ?: 1
+                    p.size == 4 && p[0] == "n" -> next.getOrPut(p[1]) { HashMap() }[p[2]] = p[3].toIntOrNull() ?: 1
+                }
+            }
+        }
+    }
+
+    /** Remembers [word] (and that it came after [prev]). */
+    fun learn(prev: String?, word: String) {
+        val w = word.lowercase()
+        if (w.length < 2 || w.length > 30 || w.any { it.isDigit() }) return
+        counts[w] = (counts[w] ?: 0) + 1
+        val p = prev?.lowercase()
+        if (p != null && p.length >= 1) {
+            val m = next.getOrPut(p) { HashMap() }
+            m[w] = (m[w] ?: 0) + 1
+            if (m.size > 40) m.minByOrNull { it.value }?.let { m.remove(it.key) }
+        }
+        if (counts.size > 20_000) counts.entries.filter { it.value <= 1 }.take(2000).forEach { counts.remove(it.key) }
+        dirty = true
+    }
+
+    /** Up to three words: ones starting with [typed], or likely next words when nothing is typed yet. */
+    fun suggest(prev: String?, typed: String): List<String> {
+        val p = prev?.lowercase()
+        val after = p?.let { next[it] }.orEmpty()
+        if (typed.isEmpty()) return after.entries.sortedByDescending { it.value }.take(3).map { it.key }
+        val t = typed.lowercase()
+        val found = counts.entries.asSequence().filter { it.key.startsWith(t) && it.key != t }
+            .sortedByDescending { it.value + 5 * (after[it.key] ?: 0) }.take(3).map { it.key }.toList()
+        // Match the case of what was typed: "Hel" → "Hello", "HEL" → "HELLO".
+        return found.map { w ->
+            when {
+                typed.length > 1 && typed.all { !it.isLetter() || it.isUpperCase() } -> w.uppercase()
+                typed.first().isUpperCase() -> w.replaceFirstChar { it.uppercase() }
+                else -> w
+            }
+        }
+    }
+
+    fun forget(word: String) {
+        val w = word.lowercase()
+        counts.remove(w); next.remove(w); next.values.forEach { it.remove(w) }
+        dirty = true
+    }
+
+    fun clear() {
+        counts.clear(); next.clear()
+        STARTER.split(' ').forEach { if (it.isNotBlank()) counts[it] = 1 }
+        file.delete(); dirty = false
+    }
+
+    /** Learned words, not counting the starter list. */
+    val learned get() = counts.count { it.value > 1 } + next.size
+
+    fun save() {
+        if (!dirty) return
+        dirty = false
+        runCatching {
+            val tmp = File(file.parentFile, "words.tmp")
+            tmp.bufferedWriter().use { w ->
+                counts.forEach { (k, v) -> if (v > 1) w.write("w\t$k\t$v\n") }
+                next.forEach { (p, m) -> m.forEach { (k, v) -> w.write("n\t$p\t$k\t$v\n") } }
+            }
+            tmp.renameTo(file)
+        }
+    }
+
+    private companion object {
+        const val STARTER = "the and that have for not with you this but his from they say her she will one all would there their what " +
+            "about which when make can like time just him know take people into year your good some could them see other than then " +
+            "now look only come its over think also back after use two how our work first well way even new want because any these " +
+            "give day most thanks thank hello please sorry okay yes maybe today tomorrow tonight morning evening later soon where why " +
+            "who really right sure great love going doing being something nothing everything someone home again still never always " +
+            "jest nie się to że na co jak ale do tak już mi ja ty on ona my wy oni mnie ciebie jestem jesteś będzie było była był " +
+            "dzisiaj jutro wczoraj teraz potem dobrze dzięki dziękuję proszę przepraszam cześć hej dzień dobry wieczór noc tak nie " +
+            "może można trzeba chcę chcesz mam masz wiem wiesz gdzie kiedy dlaczego bo więc też tylko jeszcze bardzo wszystko nic coś " +
+            "ktoś zawsze nigdy później zaraz domu dom praca pracy szkoła szkole kocham fajnie super spoko okej wiadomość telefon"
+    }
+}

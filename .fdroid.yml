@@ -1,0 +1,27 @@
+# Draft build recipe for F-Droid (copy to fdroiddata as metadata/org.sysreplace.keyboard.yml when submitting).
+Categories:
+  - System
+License: GPL-3.0-only
+AuthorName: systemreplacements
+WebSite: https://github.com/systemreplacements/Keyboard
+SourceCode: https://github.com/systemreplacements/Keyboard
+IssueTracker: https://github.com/systemreplacements/Keyboard/issues
+Changelog: https://github.com/systemreplacements/Keyboard/tree/main/fastlane/metadata/android/en-US/changelogs
+
+AutoName: Keyboard
+
+RepoType: git
+Repo: https://github.com/systemreplacements/Keyboard.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - fdroid
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1
