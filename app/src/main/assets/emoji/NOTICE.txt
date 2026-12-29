@@ -1,0 +1,8 @@
+Emoji fonts used by the keyboard's "Emoji style" setting (only for how emoji look in the keyboard):
+
+twemoji.ttf — Twemoji Mozilla (https://github.com/mozilla/twemoji-colr) v0.7.0.
+  Emoji graphics: Twitter, Inc. and other contributors, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Font build tooling: Mozilla, Apache License 2.0.
+
+noto-emoji.ttf — Noto Emoji (https://github.com/google/fonts/tree/main/ofl/notoemoji).
+  Copyright Google LLC, SIL Open Font License 1.1 (https://openfontlicense.org).

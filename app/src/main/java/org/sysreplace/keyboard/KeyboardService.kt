@@ -327,6 +327,9 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     private fun onClip() {
         if (!SRSettings.bool("kb_clipboard", true)) return
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        // Password managers mark copied passwords as sensitive: never keep those.
+        val extras = runCatching { cm.primaryClipDescription?.extras }.getOrNull()
+        if (extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
         val text = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() }.getOrNull()
         if (text.isNullOrBlank() || text.length > 5000) return
         clips.remove(text); clips.add(0, text)

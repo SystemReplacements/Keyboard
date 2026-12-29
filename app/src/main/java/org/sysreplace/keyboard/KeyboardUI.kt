@@ -333,6 +333,7 @@ private fun KeyLabel(key: Key, s: KeyboardService, fg: Color) {
 private fun EmojiPanel(s: KeyboardService, height: Dp) {
     val c = MaterialTheme.colorScheme
     val groups = remember { emojiGroups() }
+    val family = emojiFamily(LocalContext.current)
     var tab by remember { mutableIntStateOf(if (s.recentEmoji().isEmpty()) 1 else 0) }
     Column(Modifier.fillMaxWidth().height(height)) {
         val list = if (tab == 0) s.recentEmoji() else groups[tab - 1].second
@@ -341,15 +342,15 @@ private fun EmojiPanel(s: KeyboardService, height: Dp) {
         } else LazyVerticalGrid(GridCells.Adaptive(46.dp), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 4.dp)) {
             items(list) { e ->
                 Box(Modifier.height(46.dp).clip(RoundedCornerShape(8.dp)).combinedClickableCompat { s.typeEmoji(e) }, contentAlignment = Alignment.Center) {
-                    Text(e, fontSize = 26.sp)
+                    Text(e, fontSize = 26.sp, fontFamily = family, color = c.onSurface)
                 }
             }
         }
         Row(Modifier.fillMaxWidth().height(44.dp).background(c.surfaceContainerHigh), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { s.panel.value = Panel.Keys }) { Text("ABC", color = c.onSurface, fontWeight = FontWeight.Medium) }
             LazyRow(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                item { EmojiTab(tab == 0, null) { tab = 0 } }
-                items(groups.size) { i -> EmojiTab(tab == i + 1, groups[i].first) { tab = i + 1 } }
+                item { EmojiTab(tab == 0, null, family) { tab = 0 } }
+                items(groups.size) { i -> EmojiTab(tab == i + 1, groups[i].first, family) { tab = i + 1 } }
             }
             IconButton(onClick = { s.feedback(KeyType.Delete); s.delete() }) { Icon(Icons.AutoMirrored.Outlined.Backspace, "Delete", tint = c.onSurface) }
         }
@@ -357,12 +358,12 @@ private fun EmojiPanel(s: KeyboardService, height: Dp) {
 }
 
 @Composable
-private fun EmojiTab(selected: Boolean, label: String?, onClick: () -> Unit) {
+private fun EmojiTab(selected: Boolean, label: String?, family: androidx.compose.ui.text.font.FontFamily?, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Box(Modifier.size(40.dp).padding(2.dp).clip(RoundedCornerShape(8.dp))
         .background(if (selected) c.secondaryContainer else Color.Transparent).combinedClickableCompat(onClick), contentAlignment = Alignment.Center) {
         if (label == null) Icon(Icons.Outlined.Schedule, "Recent", tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        else Text(label, fontSize = 18.sp)
+        else Text(label, fontSize = 18.sp, fontFamily = family, color = c.onSurfaceVariant)
     }
 }
 

@@ -6,11 +6,11 @@ A keyboard with word suggestions, Polish letters, emoji and clipboard history. P
 
 ```bash
 ./gradlew assembleGithubRelease    # JDK 17, Android SDK 35 (the build System Replacements installs)
-./gradlew assembleFdroidRelease    # F-Droid build: no updater, unsigned
+./gradlew assembleFdroidRelease    # F-Droid build, unsigned
 ```
 
 The APK is in `app/build/outputs/apk/`. `common/` is the settings screen, theme and
-updater shared by all System Replacements apps.
+texts shared by all System Replacements apps.
 
 Builds are published on the `updates` branch; the [System Replacements](https://github.com/SystemReplacements/SystemReplacements) app installs and updates them.
 

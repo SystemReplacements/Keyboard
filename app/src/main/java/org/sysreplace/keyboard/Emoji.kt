@@ -1,6 +1,10 @@
 package org.sysreplace.keyboard
 
+import android.content.Context
 import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.ui.text.font.FontFamily
+import org.sysreplace.common.SRSettings
 
 /**
  * Emoji by group, built from Unicode ranges and filtered to the ones the phone's font can draw,
@@ -29,4 +33,16 @@ fun emojiGroups(): List<Pair<String, List<String>>> {
         code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
     }
     return groups + ("🏁" to flags.filter(::ok))
+}
+
+/** "system", "twemoji" or "noto" (black and white). Only changes how emoji look in the keyboard. */
+val EMOJI_STYLES = listOf("system" to "Phone's own", "twemoji" to "Twemoji (colour)", "noto" to "Noto Emoji (black and white)")
+
+private val families = HashMap<String, FontFamily?>()
+
+/** The font for the chosen emoji style, or null for the phone's own emoji. */
+fun emojiFamily(ctx: Context): FontFamily? {
+    val style = SRSettings.string("kb_emoji_style", "system")
+    val file = when (style) { "twemoji" -> "emoji/twemoji.ttf"; "noto" -> "emoji/noto-emoji.ttf"; else -> return null }
+    return families.getOrPut(style) { runCatching { FontFamily(Typeface.createFromAsset(ctx.assets, file)) }.getOrNull() }
 }

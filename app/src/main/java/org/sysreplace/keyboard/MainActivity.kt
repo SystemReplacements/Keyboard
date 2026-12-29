@@ -150,6 +150,10 @@ private fun KeyboardSettings(onBack: () -> Unit) {
             PrefSwitch("kb_preview", true, "Show the key you press", "A bigger letter above your finger")
             PrefSwitch("kb_borders", false, "Key shadows")
             PrefChoice("kb_height", "normal", "Keyboard height", listOf("small" to "Small", "normal" to "Normal", "large" to "Large"))
+            PrefChoice("kb_emoji_style", "system", "Emoji style", EMOJI_STYLES)
+            Text("The emoji style changes the emoji in the keyboard. Apps still show emoji in the phone's own style.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
         SettingsSection("Typing") {
             PrefSwitch("kb_auto_caps", true, "Capitalise sentences", "Shift turns on at the start of a sentence")
