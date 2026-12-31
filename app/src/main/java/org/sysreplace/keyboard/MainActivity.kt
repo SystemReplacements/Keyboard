@@ -143,8 +143,8 @@ private fun Step(n: Int, text: String, done: Boolean, button: String, enabled: B
 private fun KeyboardSettings(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var learned by remember { mutableIntStateOf(countLearned(ctx)) }
-    SettingsScreen("Keyboard", CHANGELOG, onBack = onBack) {
-        SettingsSection("Keys") {
+    SettingsScreen("Keyboard", CHANGELOG, onBack = onBack, dataSummary = "Deletes learned words, pinned clipboard items and settings") {
+        SettingsSection("Keys", "Number row, height, emoji style") {
             PrefSwitch("kb_number_row", false, "Number row", "Always show 1–0 above the letters")
             PrefSwitch("kb_hints", true, "Key hints", "Small numbers on the top row; hold the key to type them")
             PrefSwitch("kb_preview", true, "Show the key you press", "A bigger letter above your finger")
@@ -155,13 +155,13 @@ private fun KeyboardSettings(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
-        SettingsSection("Typing") {
+        SettingsSection("Typing", "Capitals, full stop, cursor control") {
             PrefSwitch("kb_auto_caps", true, "Capitalise sentences", "Shift turns on at the start of a sentence")
             PrefSwitch("kb_double_space", true, "Double space for a full stop")
             PrefSwitch("kb_space_swipe", true, "Slide on space to move the cursor")
             PrefSwitch("kb_delete_swipe", true, "Slide from Delete to delete words")
         }
-        SettingsSection("Suggestions") {
+        SettingsSection("Suggestions", "Word suggestions and learned words") {
             PrefSwitch("kb_suggest", true, "Word suggestions", "Above the keys while you type")
             PrefSwitch("kb_always_suggest", false, "Also in fields that ask for none", "Some apps turn suggestions off in their text fields")
             PrefSwitch("kb_learn", true, "Learn new words", "Never in password fields or incognito tabs")
@@ -173,7 +173,7 @@ private fun KeyboardSettings(onBack: () -> Unit) {
                 Toast.makeText(ctx, "Learned words forgotten", Toast.LENGTH_SHORT).show()
             }
         }
-        SettingsSection("Clipboard and feedback") {
+        SettingsSection("Clipboard and feedback", "Clipboard history, vibration, sound") {
             PrefSwitch("kb_clipboard", true, "Clipboard history", "Kept only while the keyboard runs; pinned items stay")
             PrefSwitch("kb_vibrate", true, "Vibrate on key press")
             PrefSwitch("kb_sound", false, "Sound on key press")

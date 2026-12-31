@@ -10,7 +10,8 @@ import java.io.File
  */
 class Words(ctx: Context) {
     private val file = File(ctx.filesDir, "words.txt")
-    private val counts = HashMap<String, Int>()
+    // Sorted, so the words starting with what's typed are one range, found without looking at the rest.
+    private val counts = java.util.TreeMap<String, Int>()
     private val next = HashMap<String, HashMap<String, Int>>()
     private var dirty = false
 
@@ -48,8 +49,16 @@ class Words(ctx: Context) {
         val after = p?.let { next[it] }.orEmpty()
         if (typed.isEmpty()) return after.entries.sortedByDescending { it.value }.take(3).map { it.key }
         val t = typed.lowercase()
-        val found = counts.entries.asSequence().filter { it.key.startsWith(t) && it.key != t }
-            .sortedByDescending { it.value + 5 * (after[it.key] ?: 0) }.take(3).map { it.key }.toList()
+        // The best three of the words in the range, kept as we go instead of sorting every match.
+        val best = ArrayList<Pair<String, Int>>(4)
+        for ((w, n) in counts.subMap(t, false, t + Char.MAX_VALUE, false)) {
+            val score = n + 5 * (after[w] ?: 0)
+            if (best.size == 3 && score <= best[2].second) continue
+            val at = best.indexOfFirst { score > it.second }.let { if (it < 0) best.size else it }
+            best.add(at, w to score)
+            if (best.size > 3) best.removeAt(3)
+        }
+        val found = best.map { it.first }
         // Match the case of what was typed: "Hel" → "Hello", "HEL" → "HELLO".
         return found.map { w ->
             when {

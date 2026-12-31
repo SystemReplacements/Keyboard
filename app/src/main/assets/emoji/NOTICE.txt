@@ -6,3 +6,6 @@ twemoji.ttf — Twemoji Mozilla (https://github.com/mozilla/twemoji-colr) v0.7.0
 
 noto-emoji.ttf — Noto Emoji (https://github.com/google/fonts/tree/main/ofl/notoemoji).
   Copyright Google LLC, SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Both fonts are cut down to the emoji the keyboard shows (fontTools pyftsubset; Noto Emoji at weight 400),
+which keeps the app small. To rebuild them, see "Emoji fonts" in tools/README-fonts.md.
