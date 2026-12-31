@@ -2,6 +2,8 @@ package org.sysreplace.keyboard
 
 import android.content.Context
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Word suggestions from the words you type: how often each word is used, and which word tends to
@@ -14,6 +16,9 @@ class Words(ctx: Context) {
     private val counts = java.util.TreeMap<String, Int>()
     private val next = HashMap<String, HashMap<String, Int>>()
     private var dirty = false
+    /** Saving writes the file on its own thread; only the newest copy waiting is written. */
+    private val saver = Executors.newSingleThreadExecutor { r -> Thread(r, "words-save").apply { isDaemon = true } }
+    private val waiting = AtomicReference<Pair<List<Pair<String, Int>>, List<Pair<String, List<Pair<String, Int>>>>>?>(null)
 
     init {
         STARTER.split(' ').forEach { if (it.isNotBlank()) counts[it] = 1 }
@@ -39,7 +44,9 @@ class Words(ctx: Context) {
             m[w] = (m[w] ?: 0) + 1
             if (m.size > 40) m.minByOrNull { it.value }?.let { m.remove(it.key) }
         }
-        if (counts.size > 20_000) counts.entries.filter { it.value <= 1 }.take(2000).forEach { counts.remove(it.key) }
+        // Capped at MAX words; trimmed back in one go when 10% over, not checked against every word each time.
+        if (counts.size > MAX + MAX / 10) counts.entries.sortedBy { it.value }.take(counts.size - MAX).map { it.key }.forEach { counts.remove(it) }
+        if (next.size > MAX + MAX / 10) next.entries.sortedBy { e -> e.value.values.sum() }.take(next.size - MAX).map { it.key }.forEach { next.remove(it) }
         dirty = true
     }
 
@@ -78,26 +85,37 @@ class Words(ctx: Context) {
     fun clear() {
         counts.clear(); next.clear()
         STARTER.split(' ').forEach { if (it.isNotBlank()) counts[it] = 1 }
-        file.delete(); dirty = false
+        dirty = false
+        // After any save still in progress, so it can't write the old words back.
+        waiting.set(null)
+        saver.execute { file.delete() }
     }
 
     /** Learned words, not counting the starter list. */
     val learned get() = counts.count { it.value > 1 } + next.size
 
+    /** A copy is taken here (the maps change while typing); the file is written in the background. */
     fun save() {
         if (!dirty) return
         dirty = false
+        val copy = counts.entries.filter { it.value > 1 }.map { it.key to it.value } to next.map { (p, m) -> p to m.toList() }
+        if (waiting.getAndSet(copy) == null) saver.execute { waiting.getAndSet(null)?.let(::write) }
+    }
+
+    private fun write(copy: Pair<List<Pair<String, Int>>, List<Pair<String, List<Pair<String, Int>>>>>) {
         runCatching {
             val tmp = File(file.parentFile, "words.tmp")
             tmp.bufferedWriter().use { w ->
-                counts.forEach { (k, v) -> if (v > 1) w.write("w\t$k\t$v\n") }
-                next.forEach { (p, m) -> m.forEach { (k, v) -> w.write("n\t$p\t$k\t$v\n") } }
+                copy.first.forEach { (k, v) -> w.write("w\t$k\t$v\n") }
+                copy.second.forEach { (p, m) -> m.forEach { (k, v) -> w.write("n\t$p\t$k\t$v\n") } }
             }
             tmp.renameTo(file)
         }
     }
 
     private companion object {
+        /** Most words (and most "word follows word" lists) kept; the least used go first. */
+        const val MAX = 20_000
         const val STARTER = "the and that have for not with you this but his from they say her she will one all would there their what " +
             "about which when make can like time just him know take people into year your good some could them see other than then " +
             "now look only come its over think also back after use two how our work first well way even new want because any these " +

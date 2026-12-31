@@ -1,5 +1,6 @@
 package org.sysreplace.keyboard
 
+import android.app.KeyguardManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -52,6 +53,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     /** IME action of the Enter key, or null for a plain new line. */
     val enterAction = mutableStateOf<Int?>(null)
     val clips = mutableStateListOf<String>()
+    /** Clipboard history is hidden in password fields and on the lock screen (anyone holding the phone could read it). */
+    val clipboardAllowed = mutableStateOf(true)
     val pinned = mutableStateListOf<String>()
 
     lateinit var words: Words
@@ -75,6 +78,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
         saved.performRestore(null)
         registry.currentState = Lifecycle.State.RESUMED
         words = Words(this)
+        prewarmEmoji() // the emoji panel's font checks, in the background so it opens at once
         forgetSeen = SRSettings.string("kb_forget", "")
         runCatching { pinned.addAll(pinsFile.readText().split('\u0000').filter { it.isNotEmpty() }) }
         (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(clipListener)
@@ -112,7 +116,10 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
             InputType.TYPE_CLASS_PHONE -> Page.Phone
             else -> Page.Letters
         }
-        incognito = password || info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0 || !SRSettings.bool("kb_learn", true)
+        // Nothing learned from passwords, email and web addresses, or fields that ask for no suggestions.
+        incognito = password || email || uri || info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0 ||
+            info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0 || !SRSettings.bool("kb_learn", true)
+        clipboardAllowed.value = !password && !getSystemService(KeyguardManager::class.java).isKeyguardLocked
         noSuggest = password || email || uri || cls != InputType.TYPE_CLASS_TEXT ||
             info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0 && !SRSettings.bool("kb_always_suggest", false)
         commaKey.value = if (email) "@" else if (uri) "/" else ","

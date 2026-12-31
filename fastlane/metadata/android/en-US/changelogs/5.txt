@@ -1,0 +1,7 @@
+1.0.3 · 31 Dec 2026
+• More private: clipboard history is hidden in password fields and on the lock screen
+• Words aren't learned from email addresses, web addresses, or fields that ask for no suggestions
+• Pressing a key while Shift changes no longer loses the key press
+• The emoji panel opens faster
+• The learned words list stays a sensible size, and saving it no longer slows the keyboard
+• Changing the app language no longer leaves a blank settings page

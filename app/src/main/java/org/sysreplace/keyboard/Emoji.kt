@@ -23,7 +23,15 @@ private val GROUPS = listOf(
 
 private const val FLAGS = "PL GB US DE FR ES IT UA CZ SK LT NL BE AT CH SE NO DK FI IE PT GR HU RO BG HR SI RS TR CA MX BR AR JP KR CN IN AU NZ ZA EG IL EU UN"
 
-fun emojiGroups(): List<Pair<String, List<String>>> {
+/** About 1,500 font checks: done once per process, and started in the background by [prewarmEmoji]. */
+private val emojiCache: List<Pair<String, List<String>>> by lazy { computeEmojiGroups() }
+
+fun emojiGroups(): List<Pair<String, List<String>>> = emojiCache
+
+/** Fills the emoji list on a background thread, so opening the panel doesn't wait for it. */
+fun prewarmEmoji() { Thread({ emojiGroups() }, "emoji-prewarm").apply { isDaemon = true }.start() }
+
+private fun computeEmojiGroups(): List<Pair<String, List<String>>> {
     val paint = Paint()
     fun ok(s: String) = paint.hasGlyph(s)
     val groups = GROUPS.map { (label, ranges) ->

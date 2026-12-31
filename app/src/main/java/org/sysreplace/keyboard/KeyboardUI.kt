@@ -110,7 +110,7 @@ fun KeyboardUI(s: KeyboardService) {
             when (s.panel.value) {
                 Panel.Keys -> Keys(s, rowH)
                 Panel.Emoji -> EmojiPanel(s, bodyH)
-                Panel.Clipboard -> ClipPanel(s, bodyH)
+                Panel.Clipboard -> if (s.clipboardAllowed.value) ClipPanel(s, bodyH) else Keys(s, rowH)
             }
         }
     }
@@ -130,7 +130,7 @@ private fun Strip(s: KeyboardService) {
         }
         if (showTools) {
             LazyRow(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                item { StripIcon(Icons.Outlined.ContentPasteGo, "Clipboard", if (s.panel.value == Panel.Clipboard) c.primary else c.onSurfaceVariant) {
+                if (s.clipboardAllowed.value) item { StripIcon(Icons.Outlined.ContentPasteGo, "Clipboard", if (s.panel.value == Panel.Clipboard) c.primary else c.onSurfaceVariant) {
                     s.panel.value = if (s.panel.value == Panel.Clipboard) Panel.Keys else Panel.Clipboard } }
                 item { StripIcon(Icons.Outlined.EmojiEmotions, "Emoji", if (s.panel.value == Panel.Emoji) c.primary else c.onSurfaceVariant) {
                     s.panel.value = if (s.panel.value == Panel.Emoji) Panel.Keys else Panel.Emoji } }
@@ -207,13 +207,15 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
     // The touch handler outlives recompositions; it reads the latest position through these.
     val leftNow by rememberUpdatedState(popupLeft)
     val cellNow by rememberUpdatedState(cell)
+    // Shift changes the popups' case: read through this, so the handler isn't restarted (dropping a press) when it flips.
+    val popupsNow by rememberUpdatedState(popups)
 
     Box(
         Modifier.weight(key.width).fillMaxHeight().padding(horizontal = 2.5.dp, vertical = 4.dp)
             .onGloballyPositioned { keyX = it.positionInWindow().x; keyW = it.size.width; keyH = it.size.height }
             .shadow(if (borders) 1.dp else 0.dp, RoundedCornerShape(7.dp))
             .clip(RoundedCornerShape(7.dp)).background(bg)
-            .pointerInput(key, popups) {
+            .pointerInput(key) {
                 val longMs = 380L
                 val slop = 18.dp.toPx()
                 awaitEachGesture {
@@ -233,7 +235,7 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                         run {
                             if (!long && !moved && now - t0 >= longMs) {
                                 long = when (key.type) {
-                                    KeyType.Char -> popups.isNotEmpty().also { if (it) { popup = true; sel = 0 } }
+                                    KeyType.Char -> popupsNow.isNotEmpty().also { if (it) { popup = true; sel = 0 } }
                                     KeyType.Delete, KeyType.Shift, KeyType.Space -> true
                                     else -> false
                                 }
@@ -250,7 +252,7 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                         if (!ch.pressed) { ch.consume(); break }
                         val dx = ch.position.x - down.position.x
                         when {
-                            popup -> sel = ((ch.position.x - leftNow) / cellNow).toInt().coerceIn(0, popups.size - 1)
+                            popup -> sel = ((ch.position.x - leftNow) / cellNow).toInt().coerceIn(0, popupsNow.size - 1)
                             long -> {}
                             key.type == KeyType.Space && SRSettings.bool("kb_space_swipe", true) && (moved || abs(dx) > slop) -> {
                                 moved = true
@@ -267,7 +269,7 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                     }
                     pressed = false
                     when {
-                        popup -> { popup = false; s.onPopup(popups[sel]) }
+                        popup -> { popup = false; popupsNow.getOrNull(sel)?.let(s::onPopup) }
                         !long && !moved -> s.onKey(key)
                     }
                 }
@@ -333,7 +335,7 @@ private fun KeyLabel(key: Key, s: KeyboardService, fg: Color) {
 @Composable
 private fun EmojiPanel(s: KeyboardService, height: Dp) {
     val c = MaterialTheme.colorScheme
-    val groups = remember { emojiGroups() }
+    val groups = emojiGroups() // computed once per process
     val family = emojiFamily(LocalContext.current)
     var tab by remember { mutableIntStateOf(if (s.recentEmoji().isEmpty()) 1 else 0) }
     Column(Modifier.fillMaxWidth().height(height)) {
