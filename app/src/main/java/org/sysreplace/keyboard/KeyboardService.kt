@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
-import org.sysreplace.common.appScheme
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
 import android.os.SystemClock
@@ -354,8 +353,9 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
             "dark" -> true
             else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         }
-        w.navigationBarColor = appScheme(this, dark).surfaceContainer.toArgb()
-        WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !dark
+        val (scheme, darkKeys) = keyboardScheme(this, keyboardStyle(), dark)
+        w.navigationBarColor = scheme.surfaceContainer.toArgb()
+        WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !darkKeys
     }
 
     // ------------------------------------------------------------------------------------- feedback

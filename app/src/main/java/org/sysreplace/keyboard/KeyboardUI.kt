@@ -72,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -90,7 +91,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import android.view.inputmethod.EditorInfo
 import org.sysreplace.common.SRSettings
-import org.sysreplace.common.appScheme
 import kotlin.math.abs
 
 private fun rowHeight() = when (SRSettings.string("kb_height", "normal")) { "small" -> 46.dp; "large" -> 62.dp; else -> 54.dp }
@@ -99,11 +99,12 @@ private fun rowHeight() = when (SRSettings.string("kb_height", "normal")) { "sma
 fun KeyboardUI(s: KeyboardService) {
     val ctx = LocalContext.current
     val dark = when (SRSettings.theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-    val scheme = remember(dark) { appScheme(ctx, dark) }
+    val style = keyboardStyle()
+    val scheme = remember(dark, style) { keyboardScheme(ctx, style, dark).first }
     MaterialTheme(colorScheme = scheme) {
         val rowH = rowHeight()
         val rows = if (SRSettings.bool("kb_number_row", false)) 5 else 4
-        Column(Modifier.fillMaxWidth().background(scheme.surfaceContainer).navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().keyboardBackground(style, scheme.surfaceContainer).navigationBarsPadding()) {
             Strip(s)
             val bodyH = rowH * rows + 8.dp
             when (s.panel.value) {
@@ -281,7 +282,7 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
         if (pressed && !popup && key.type == KeyType.Char && SRSettings.bool("kb_preview", true)) {
             Popup(offset = IntOffset(0, -previewH - 6), properties = PopupProperties(focusable = false, clippingEnabled = false)) {
                 Box(Modifier.width(with(density) { keyW.toDp() }).height(with(density) { previewH.toDp() })
-                    .shadow(4.dp, RoundedCornerShape(10.dp)).background(c.surfaceContainerHighest, RoundedCornerShape(10.dp)),
+                    .shadow(4.dp, RoundedCornerShape(10.dp)).background(c.surfaceContainerHighest.compositeOver(c.surfaceContainer), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center) {
                     Text(s.shown(if (key.text == ",") s.commaKey.value else key.text), fontSize = 28.sp, color = c.onSurface)
                 }
@@ -290,7 +291,7 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
         if (popup) {
             val cellDp = with(density) { cell.toDp() }
             Popup(offset = IntOffset(popupLeft.toInt(), -keyH - 10), properties = PopupProperties(focusable = false, clippingEnabled = false)) {
-                Row(Modifier.shadow(6.dp, RoundedCornerShape(10.dp)).background(c.surfaceContainerHighest, RoundedCornerShape(10.dp))) {
+                Row(Modifier.shadow(6.dp, RoundedCornerShape(10.dp)).background(c.surfaceContainerHighest.compositeOver(c.surfaceContainer), RoundedCornerShape(10.dp))) {
                     popups.forEachIndexed { i, p ->
                         Box(Modifier.width(cellDp).height(with(density) { keyH.toDp() })
                             .background(if (i == sel) c.primary else Color.Transparent, RoundedCornerShape(10.dp)),

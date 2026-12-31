@@ -144,7 +144,8 @@ private fun KeyboardSettings(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var learned by remember { mutableIntStateOf(countLearned(ctx)) }
     SettingsScreen("Keyboard", CHANGELOG, onBack = onBack, dataSummary = "Deletes learned words, pinned clipboard items and settings") {
-        SettingsSection("Keys", "Number row, height, emoji style") {
+        SettingsSection("Keys", "Theme, number row, height, emoji style") {
+            PrefChoice("kb_style", "system", "Theme", KEYBOARD_STYLES)
             PrefSwitch("kb_number_row", false, "Number row", "Always show 1–0 above the letters")
             PrefSwitch("kb_hints", true, "Key hints", "Small numbers on the top row; hold the key to type them")
             PrefSwitch("kb_preview", true, "Show the key you press", "A bigger letter above your finger")
