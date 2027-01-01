@@ -1,0 +1,6 @@
+1.0.4 · 1 Jan 2027
+• Built-in English and Polish words for suggestions: about 120,000 English and 290,000 Polish words
+• New setting: Suggestions › Suggestion languages (English and Polish, English, Polish, or only words you type)
+• Typing without Polish marks still finds the word: "dziekuje" suggests "dziękuję", "zolw" suggests "żółw"
+• English contractions: "dont" suggests "don't", "im" suggests "I'm"
+• Words removed from suggestions with a long press stay removed

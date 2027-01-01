@@ -1,0 +1,9 @@
+Word lists used for the keyboard's word suggestions (en.gz, pl.gz):
+
+Made from FrequencyWords by Hermit Dave (https://github.com/hermitdave/FrequencyWords),
+word counts from the OpenSubtitles 2018 corpus (http://opus.nlpl.eu/OpenSubtitles2018.php).
+FrequencyWords content is licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
+Changes: kept the most common words (English 120,000, Polish about 290,000), removed rare misspellings,
+offensive words and split contraction pieces, added English contractions, and stored them in this app's own
+format. These word lists are licensed CC BY-SA 4.0 as well. tools/make_dicts.py in the source code builds them.

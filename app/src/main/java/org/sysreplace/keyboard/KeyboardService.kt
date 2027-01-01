@@ -78,6 +78,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
         saved.performRestore(null)
         registry.currentState = Lifecycle.State.RESUMED
         words = Words(this)
+        words.useLanguages(SRSettings.string("kb_dict", "both"))
         prewarmEmoji() // the emoji panel's font checks, in the background so it opens at once
         forgetSeen = SRSettings.string("kb_forget", "")
         runCatching { pinned.addAll(pinsFile.readText().split('\u0000').filter { it.isNotEmpty() }) }
@@ -102,6 +103,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         SRSettings.string("kb_forget", "").let { if (it != forgetSeen) { forgetSeen = it; words.clear() } }
+        words.useLanguages(SRSettings.string("kb_dict", "both"))
         val cls = info.inputType and InputType.TYPE_MASK_CLASS
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         val password = (cls == InputType.TYPE_CLASS_TEXT && variation in listOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,

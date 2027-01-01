@@ -164,6 +164,8 @@ private fun KeyboardSettings(onBack: () -> Unit) {
         }
         SettingsSection("Suggestions", "Word suggestions and learned words") {
             PrefSwitch("kb_suggest", true, "Word suggestions", "Above the keys while you type")
+            PrefChoice("kb_dict", "both", "Suggestion languages", listOf(
+                "both" to "English and Polish", "en" to "English", "pl" to "Polish", "none" to "None, only words you type"))
             PrefSwitch("kb_always_suggest", false, "Also in fields that ask for none", "Some apps turn suggestions off in their text fields")
             PrefSwitch("kb_learn", true, "Learn new words", "Never in password fields or incognito tabs")
             ActionSetting("Forget learned words", if (learned == 0) "Nothing learned yet" else "$learned words and word pairs") {
@@ -182,4 +184,5 @@ private fun KeyboardSettings(onBack: () -> Unit) {
     }
 }
 
-private fun countLearned(ctx: Context) = runCatching { File(ctx.filesDir, "words.txt").readLines().size }.getOrDefault(0)
+private fun countLearned(ctx: Context) =
+    runCatching { File(ctx.filesDir, "words.txt").readLines().count { it.startsWith("w\t") || it.startsWith("n\t") } }.getOrDefault(0)
