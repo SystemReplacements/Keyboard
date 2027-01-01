@@ -1,0 +1,5 @@
+1.0.6 · 1 Jan 2027
+Autocorrection: a mistyped word is fixed when you press space or punctuation, and missing Polish letters are added (zolw → żółw). Backspace right after puts back what you typed. Choose Off, Mild, Normal or Strong in Suggestions.
+Keys are easier to hit: the gaps between keys count now, and a tap near a key's edge goes to the key next to it when that fits the word far better.
+No more big white typing box in landscape (streaming apps' search on tablets).
+Settings: About and Help & info are now one section, Help and info. The Donate link is gone.

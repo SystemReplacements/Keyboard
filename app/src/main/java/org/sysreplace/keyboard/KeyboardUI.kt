@@ -165,6 +165,9 @@ private fun StripIcon(icon: ImageVector, desc: String, tint: Color = MaterialThe
 
 // ------------------------------------------------------------------------------------------ keys
 
+/** The part of a key's width, at each side, where a tap may go to the neighbouring key when that one is far likelier. */
+private const val EDGE = 0.22f
+
 @Composable
 private fun Keys(s: KeyboardService, rowH: Dp) {
     val rows = layout(s.page.value, SRSettings.bool("kb_number_row", false))
@@ -172,13 +175,15 @@ private fun Keys(s: KeyboardService, rowH: Dp) {
     val pad = s.page.value == Page.Numbers || s.page.value == Page.Phone
     Column(Modifier.fillMaxWidth().padding(horizontal = if (pad && LocalConfiguration.current.screenWidthDp > 600) 120.dp else 3.dp, vertical = 4.dp)) {
         rows.forEach { row ->
-            Row(Modifier.fillMaxWidth().height(rowH)) { row.forEach { KeyView(it, s) } }
+            Row(Modifier.fillMaxWidth().height(rowH)) {
+                row.forEachIndexed { i, k -> KeyView(k, s, row.getOrNull(i - 1), row.getOrNull(i + 1)) }
+            }
         }
     }
 }
 
 @Composable
-private fun RowScope.KeyView(key: Key, s: KeyboardService) {
+private fun RowScope.KeyView(key: Key, s: KeyboardService, left: Key? = null, right: Key? = null) {
     if (key.type == KeyType.Gap) { Spacer(Modifier.weight(key.width)); return }
     val c = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -211,11 +216,9 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
     val popupsNow by rememberUpdatedState(popups)
 
     Box(
-        Modifier.weight(key.width).fillMaxHeight().padding(horizontal = 2.5.dp, vertical = 4.dp)
-            .onGloballyPositioned { keyX = it.positionInWindow().x; keyW = it.size.width; keyH = it.size.height }
-            .shadow(if (borders) 1.dp else 0.dp, RoundedCornerShape(7.dp))
-            .clip(RoundedCornerShape(7.dp)).background(bg)
-            .pointerInput(key) {
+        // The touch area takes in the gaps around the key (taps there used to do nothing); only the drawn key is inset.
+        Modifier.weight(key.width).fillMaxHeight()
+            .pointerInput(key, left, right) {
                 val longMs = 380L
                 val slop = 18.dp.toPx()
                 awaitEachGesture {
@@ -270,10 +273,20 @@ private fun RowScope.KeyView(key: Key, s: KeyboardService) {
                     pressed = false
                     when {
                         popup -> { popup = false; popupsNow.getOrNull(sel)?.let(s::onPopup) }
-                        !long && !moved -> s.onKey(key)
+                        // Near the left or right edge, the neighbour may be the key meant (see nudge).
+                        !long && !moved -> s.onKey(when {
+                            key.type != KeyType.Char -> key
+                            down.position.x < size.width * EDGE -> s.nudge(key, left)
+                            down.position.x > size.width * (1 - EDGE) -> s.nudge(key, right)
+                            else -> key
+                        })
                     }
                 }
-            },
+            }
+            .padding(horizontal = 2.5.dp, vertical = 4.dp)
+            .onGloballyPositioned { keyX = it.positionInWindow().x; keyW = it.size.width; keyH = it.size.height }
+            .shadow(if (borders) 1.dp else 0.dp, RoundedCornerShape(7.dp))
+            .clip(RoundedCornerShape(7.dp)).background(bg),
         contentAlignment = Alignment.Center,
     ) {
         KeyLabel(key, s, fg)

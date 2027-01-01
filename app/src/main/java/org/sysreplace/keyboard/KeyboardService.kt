@@ -69,8 +69,16 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     /** A space added after a picked suggestion, removed again if punctuation follows. */
     private var autoSpace = false
     private var forgetSeen = ""
+    /** The last autocorrection: what was typed, what it became and the separator after it; backspace undoes it. */
+    private var corrected: Triple<String, String, String>? = null
     private val pinsFile by lazy { File(filesDir, "pinned.txt") }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { onClip() }
+
+    /**
+     * Never the full-screen typing mode. In landscape (tablets, or phones turned sideways) Android would otherwise
+     * cover the app with a big white text box and its own button, like in streaming apps' search.
+     */
+    override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onCreate() {
         super.onCreate()
@@ -186,6 +194,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     fun type(text: String) {
         val ic = currentInputConnection ?: return
         val separator = text.isNotEmpty() && !text.first().isLetterOrDigit() && text != "'"
+        corrected = null
+        val fixed = if (separator && text.length == 1 && text[0] in ".,!?;:)") autoCorrect(text) else false
         if (separator) learnCurrent()
         ic.beginBatchEdit()
         if (autoSpace && text.length == 1 && text[0] in ".,!?;:)") {
@@ -193,12 +203,14 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
             ic.commitText("$text ", 1)
         } else ic.commitText(text, 1)
         ic.endBatchEdit()
+        if (!fixed) corrected = null
         autoSpace = false
         if (shift.value == Shift.On) shift.value = Shift.Off
         refresh()
     }
 
     fun typeEmoji(e: String) {
+        corrected = null
         currentInputConnection?.commitText(e, 1)
         autoSpace = false
         val recent = (listOf(e) + recentEmoji().filter { it != e }).take(32)
@@ -209,6 +221,8 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
 
     private fun space() {
         val ic = currentInputConnection ?: return
+        corrected = null
+        autoCorrect(" ")
         learnCurrent()
         val now = SystemClock.uptimeMillis()
         val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
@@ -227,6 +241,17 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
 
     fun delete() {
         val ic = currentInputConnection ?: return
+        // Right after an autocorrection: put back what was typed, and don't correct that word again.
+        corrected?.let { (typed, fix, sep) ->
+            corrected = null
+            val before = ic.getTextBeforeCursor(fix.length + sep.length, 0)?.toString()
+            if (selStart == selEnd && before == fix + sep) {
+                ic.beginBatchEdit(); ic.deleteSurroundingText(before.length, 0); ic.commitText(typed + sep, 1); ic.endBatchEdit()
+                if (!incognito) words.keep(typed)
+                autoSpace = false
+                return
+            }
+        }
         if (selEnd > selStart) ic.commitText("", 1) else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         autoSpace = false
     }
@@ -245,6 +270,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
 
     private fun enter() {
         val ic = currentInputConnection ?: return
+        corrected = null
         learnCurrent()
         val action = enterAction.value
         when {
@@ -258,6 +284,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
     /** Moves the cursor [steps] characters (space bar slide). */
     fun moveCursor(steps: Int) {
         val ic = currentInputConnection ?: return
+        corrected = null
         val n = if (steps > 0) minOf(steps, ic.getTextAfterCursor(steps, 0)?.length ?: 0)
         else -minOf(-steps, ic.getTextBeforeCursor(-steps, 0)?.length ?: 0)
         if (n == 0) return
@@ -268,6 +295,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
 
     fun pick(word: String) {
         val ic = currentInputConnection ?: return
+        corrected = null
         val (prev, cur) = context()
         ic.beginBatchEdit()
         ic.deleteSurroundingText(cur.length, 0)
@@ -289,6 +317,44 @@ class KeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistry
         val rest = before.dropLast(cur.length).trimEnd()
         val prev = rest.takeLastWhile { it.isLetterOrDigit() || it == '\'' }.ifEmpty { null }
         return prev to cur
+    }
+
+    /** 0 off, 1 mild, 2 normal, 3 strong. */
+    private fun strength() = when (SRSettings.string("kb_autocorrect", "normal")) { "mild" -> 1; "normal" -> 2; "strong" -> 3; else -> 0 }
+
+    /**
+     * Before [sep] (a space or punctuation) goes in: replaces the word just typed when it isn't a word and one close
+     * to it is. Not in fields without suggestions (passwords, addresses), nor in the middle of a word.
+     */
+    private fun autoCorrect(sep: String): Boolean {
+        val ic = currentInputConnection ?: return false
+        if (noSuggest || selStart != selEnd || page.value != Page.Letters) return false
+        val level = strength()
+        if (level == 0) return false
+        if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isLetterOrDigit() == true) return false
+        val (prev, cur) = context()
+        if (cur.isEmpty()) return false
+        val fix = words.correct(prev, cur, level) ?: return false
+        ic.beginBatchEdit(); ic.deleteSurroundingText(cur.length, 0); ic.commitText(fix, 1); ic.endBatchEdit()
+        corrected = Triple(cur, fix, sep)
+        return true
+    }
+
+    /**
+     * A tap near the edge of [key], towards [other] (the key next to it): types [other] instead when it fits the word
+     * being typed far better, so likely keys are in effect bigger. Only while a word is being typed.
+     */
+    fun nudge(key: Key, other: Key?): Key {
+        if (other == null || other.type != KeyType.Char || noSuggest || page.value != Page.Letters || strength() == 0) return key
+        val cur = context().second
+        if (cur.isEmpty() || cur.any { it.isDigit() }) return key
+        val base = Dict.key(cur)
+        if (base.isEmpty()) return key
+        val here = Dict.key(key.text).ifEmpty { return key }
+        val there = Dict.key(other.text).ifEmpty { return key }
+        val a = words.likely(base + here)
+        val b = words.likely(base + there)
+        return if ((a < 0 && b >= 10) || b - a >= 45) other else key
     }
 
     private fun learnCurrent() {

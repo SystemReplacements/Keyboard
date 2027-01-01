@@ -44,6 +44,22 @@ class Dict private constructor(val lang: String, private val data: ByteArray, pr
         return -1
     }
 
+    /** The lines whose key is exactly [k] (the same word with or without marks: "zolw" and "żółw"). */
+    fun exact(k: ByteArray): IntRange {
+        val lo = bound(k, false)
+        var hi = lo
+        while (hi < starts.size && keyLength(hi) == k.size && compare(hi, k) == 0) hi++
+        return lo until hi
+    }
+
+    /** The class of the most common word whose key starts with [prefix], or -1 if none does; looks at most [cap] lines. */
+    fun best(prefix: ByteArray, cap: Int = 40_000): Int {
+        var b = -1
+        var n = 0
+        for (i in range(prefix)) { val c = cls(i); if (c > b) b = c; if (++n >= cap) break }
+        return b
+    }
+
     private fun keyLength(i: Int): Int {
         val s = starts[i] + 1
         var e = s

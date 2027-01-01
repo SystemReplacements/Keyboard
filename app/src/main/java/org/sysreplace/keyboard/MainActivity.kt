@@ -162,10 +162,13 @@ private fun KeyboardSettings(onBack: () -> Unit) {
             PrefSwitch("kb_space_swipe", true, "Slide on space to move the cursor")
             PrefSwitch("kb_delete_swipe", true, "Slide from Delete to delete words")
         }
-        SettingsSection("Suggestions", "Word suggestions and learned words") {
+        SettingsSection("Suggestions", "Word suggestions, autocorrection and learned words") {
             PrefSwitch("kb_suggest", true, "Word suggestions", "Above the keys while you type")
             PrefChoice("kb_dict", "both", "Suggestion languages", listOf(
                 "both" to "English and Polish", "en" to "English", "pl" to "Polish", "none" to "None, only words you type"))
+            PrefChoice("kb_autocorrect", "normal", "Autocorrection", listOf(
+                "off" to "Off", "mild" to "Mild: only clear slips in longer words", "normal" to "Normal",
+                "strong" to "Strong: also two slips and rarer words"))
             PrefSwitch("kb_always_suggest", false, "Also in fields that ask for none", "Some apps turn suggestions off in their text fields")
             PrefSwitch("kb_learn", true, "Learn new words", "Never in password fields or incognito tabs")
             ActionSetting("Forget learned words", if (learned == 0) "Nothing learned yet" else "$learned words and word pairs") {
