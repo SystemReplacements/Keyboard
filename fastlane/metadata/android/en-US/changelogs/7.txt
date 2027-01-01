@@ -1,0 +1,2 @@
+1.0.5 · 1 Jan 2027
+• New Light blue theme (Settings › Keys › Theme)

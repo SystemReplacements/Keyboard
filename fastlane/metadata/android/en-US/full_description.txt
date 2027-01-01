@@ -6,7 +6,7 @@
 <li>Emoji, grouped, with your recent ones first</li>
 <li>Clipboard history: tap to paste, pin what you want to keep</li>
 <li>Editing bar: select all, copy, paste, undo, cursor keys</li>
-<li>Themes: like the app (light or dark), Blue or Space</li>
+<li>Themes: like the app (light or dark), Blue, Light blue or Space</li>
 <li>Number row, key hints, key height, sound and vibration options</li>
 <li>Number pad in number fields; "@" and "/" in email and web address fields</li>
 <li>Nothing is learned in password fields and incognito tabs</li>

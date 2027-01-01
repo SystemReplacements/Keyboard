@@ -14,7 +14,7 @@ import kotlin.random.Random
 /** The keyboard's look: "system" follows the app theme (light or dark), or one of its own themes. */
 fun keyboardStyle() = SRSettings.string("kb_style", "system")
 
-val KEYBOARD_STYLES = listOf("system" to "Like the app (light or dark)", "blue" to "Blue", "space" to "Space")
+val KEYBOARD_STYLES = listOf("system" to "Like the app (light or dark)", "blue" to "Blue", "lightblue" to "Light blue", "space" to "Space")
 
 /** Colors for the keyboard, and whether they are dark (for the navigation bar's buttons). */
 fun keyboardScheme(ctx: Context, style: String, systemDark: Boolean): Pair<ColorScheme, Boolean> = when (style) {
@@ -25,6 +25,14 @@ fun keyboardScheme(ctx: Context, style: String, systemDark: Boolean): Pair<Color
         secondaryContainer = Color(0xFF16529F), onSecondaryContainer = Color(0xFFE3EEFF),
         onSurface = Color.White, onSurfaceVariant = Color(0xFFBFD6F7), outlineVariant = Color(0x55FFFFFF),
     ) to true
+    "lightblue" -> appScheme(ctx, false).copy(
+        primary = Color(0xFF1565C0), onPrimary = Color.White,
+        surfaceContainer = Color(0xFFD6E8FC), surfaceContainerHigh = Color(0xFFC3DCF8),
+        surfaceContainerHighest = Color(0xFFF5FAFF), surfaceVariant = Color(0xFF9CC3EE),
+        secondaryContainer = Color(0xFFA9CDF5), onSecondaryContainer = Color(0xFF0B2E5C),
+        tertiaryContainer = Color(0xFF90C2F2), onTertiaryContainer = Color(0xFF0B2E5C),
+        onSurface = Color(0xFF0D2440), onSurfaceVariant = Color(0xFF3F5D80), outlineVariant = Color(0x33154A8A),
+    ) to false
     "space" -> appScheme(ctx, true).copy(
         primary = Color(0xFFA594FF), onPrimary = Color(0xFF15103D),
         surfaceContainer = SPACE_BOTTOM, surfaceContainerHigh = Color(0xFF1C1748),
